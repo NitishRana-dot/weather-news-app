@@ -1,0 +1,4 @@
+{
+    "emulator.androidColdBoot": true,
+    "cmake.sourceDirectory": "E:/Flutter project/weather_app/windows"
+}
