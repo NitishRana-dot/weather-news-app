@@ -452,89 +452,125 @@ class _ForestcastPagesState extends State<ForestcastPages>
 
   Widget _buildDayItem(ForecastDay day, int index) {
     final isSelected = _selectedDayIndex == index;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: isSelected
-            ? Colors.white.withOpacity(0.3)
-            : Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: isSelected
-              ? Colors.white.withOpacity(0.5)
-              : Colors.transparent,
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedDayIndex = index;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: isSelected
+                ? [Colors.white.withOpacity(0.4), Colors.white.withOpacity(0.2)]
+                : [Colors.white.withOpacity(0.15), Colors.white.withOpacity(0.05)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? Colors.white.withOpacity(0.6)
+                : Colors.white.withOpacity(0.1),
+          ),
+          boxShadow: [
+            if (isSelected)
+              BoxShadow(
+                color: Colors.black.withOpacity(0.15),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
+              ),
+          ],
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              _formatDate(day.date),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              flex: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _formatDate(day.date),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: isSelected ? 18 : 16,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    ),
+                  ),
+                  if (isSelected && day.day?.condition?.text != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      day.day!.condition!.text!,
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.8),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ]
+                ],
               ),
             ),
-          ),
-          Expanded(
-            child: Text(
-              _getWeatherIcon(day.day?.condition?.text),
-              style: const TextStyle(fontSize: 32),
-              textAlign: TextAlign.center,
+            Expanded(
+              child: Text(
+                _getWeatherIcon(day.day?.condition?.text),
+                style: TextStyle(fontSize: isSelected ? 40 : 32),
+                textAlign: TextAlign.center,
+              ).animate(target: isSelected ? 1 : 0).scale(duration: 200.ms),
             ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '${day.day?.maxtempC?.toInt() ?? 0}°',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+            Expanded(
+              flex: 2,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${day.day?.maxtempC?.toInt() ?? 0}°',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: isSelected ? 22 : 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  '${day.day?.mintempC?.toInt() ?? 0}°',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 16,
+                  const SizedBox(width: 8),
+                  Text(
+                    '${day.day?.mintempC?.toInt() ?? 0}°',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.7),
+                      fontSize: isSelected ? 18 : 16,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Icon(
-                  Icons.water_drop,
-                  color: Colors.white.withOpacity(0.7),
-                  size: 16,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${day.day?.dailyChanceOfRain ?? 0}%',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 14,
+            Expanded(
+              flex: 2,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Icon(
+                    Icons.water_drop,
+                    color: Colors.blue.shade200,
+                    size: isSelected ? 20 : 16,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 4),
+                  Text(
+                    '${day.day?.dailyChanceOfRain ?? 0}%',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.9),
+                      fontSize: isSelected ? 16 : 14,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-    ).animate().fadeIn(duration: 400.ms, delay: (index * 100).ms).slideX();
+          ],
+        ),
+      ).animate().fadeIn(duration: 400.ms, delay: (index * 100).ms).slideX(begin: 0.2, end: 0),
+    );
   }
 
   String _formatDate(String? date) {

@@ -8,4 +8,8 @@ class Apicontants {
   static const String currentWeatherPath = "/current.json";
   // ===============forecast api key ===============
   static const String forecastWeatherPath = "/forecast.json";
+  // ===============search api key ===============
+  static const String searchWeatherPath = "/search.json";
+  // ===============marine api key ===============
+  static const String marineWeatherPath = "/marine.json";
 }

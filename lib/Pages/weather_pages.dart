@@ -8,6 +8,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:weather_app/auth/auth_service.dart';
 import 'package:weather_app/models/currentweatherModel/currentweathermodel.dart';
 import 'package:weather_app/Pages/forestcast_pages.dart';
+import 'package:weather_app/Pages/marine_page.dart';
+import 'package:weather_app/models/searchModel/search_Model.dart';
 
 class WeatherPage extends StatefulWidget {
   const WeatherPage({super.key});
@@ -28,6 +30,8 @@ class _WeatherPageState extends State<WeatherPage>
   late AnimationController _cloudController;
   late AnimationController _sunController;
   int _selectedTabIndex = 0;
+  List<SearchModel> _searchResults = [];
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -151,12 +155,14 @@ class _WeatherPageState extends State<WeatherPage>
         body: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
               colors: [
                 _getGradientColor(),
-                _getGradientColor().withOpacity(0.7),
+                _getGradientColor().withOpacity(0.6),
+                _getGradientColor().withOpacity(0.8),
               ],
+              stops: const [0.0, 0.5, 1.0],
             ),
           ),
           child: SafeArea(
@@ -240,9 +246,16 @@ class _WeatherPageState extends State<WeatherPage>
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.2),
+          color: Colors.white.withOpacity(0.15),
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: Colors.white.withOpacity(0.3)),
+          border: Border.all(color: Colors.white.withOpacity(0.5)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -257,8 +270,31 @@ class _WeatherPageState extends State<WeatherPage>
                   hintStyle: TextStyle(color: Colors.white.withOpacity(0.6)),
                   border: InputBorder.none,
                 ),
-                style: TextStyle(color: Colors.white),
+                style: const TextStyle(color: Colors.white),
                 onSubmitted: _onSearch,
+                onChanged: (query) {
+                  if (_debounce?.isActive ?? false) _debounce!.cancel();
+                  _debounce = Timer(
+                    const Duration(milliseconds: 500),
+                    () async {
+                      if (query.isNotEmpty) {
+                        final results = await _authServices.searchCity(
+                          query: query,
+                        );
+                        setState(() {
+                          _searchResults = results;
+                        });
+                        DefaultTabController.of(
+                          context,
+                        )?.animateTo(2); // Auto switch to Search tab
+                      } else {
+                        setState(() {
+                          _searchResults = [];
+                        });
+                      }
+                    },
+                  );
+                },
               ),
             ),
             Padding(
@@ -409,13 +445,26 @@ class _WeatherPageState extends State<WeatherPage>
     return Center(
       child: Column(
         children: [
-          Image.network(
-            'https:${_weatherData!.current?.condition?.icon ?? ''}',
-            width: 120,
-            height: 120,
-            errorBuilder: (context, error, stackTrace) {
-              return Icon(Icons.cloud, size: 100, color: Colors.white);
-            },
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.white.withOpacity(0.2),
+                  blurRadius: 40,
+                  spreadRadius: 10,
+                ),
+              ],
+            ),
+            child: Image.network(
+              'https:${_weatherData!.current?.condition?.icon ?? ''}',
+              width: 140,
+              height: 140,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const Icon(Icons.cloud, size: 100, color: Colors.white);
+              },
+            ),
           ).animate().scale(duration: 600.ms, curve: Curves.elasticOut),
           SizedBox(height: 20),
           AnimatedTextKit(
@@ -449,8 +498,23 @@ class _WeatherPageState extends State<WeatherPage>
     return Container(
       padding: EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withOpacity(0.2),
+            Colors.white.withOpacity(0.05),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: Colors.white.withOpacity(0.3)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 15,
+            spreadRadius: 2,
+          ),
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -501,8 +565,23 @@ class _WeatherPageState extends State<WeatherPage>
     return Container(
       padding: EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withOpacity(0.2),
+            Colors.white.withOpacity(0.05),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: Colors.white.withOpacity(0.3)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 15,
+            spreadRadius: 2,
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -554,39 +633,97 @@ class _WeatherPageState extends State<WeatherPage>
   }
 
   Widget _buildHourlyForecast() {
-    return Container(
-      height: 120,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: 8,
-        itemBuilder: (context, index) {
-          final hour = (DateTime.now().hour + index) % 24;
-          return Container(
-            width: 70,
-            margin: EdgeInsets.only(right: 12),
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                Text(
-                  '${hour.toString().padLeft(2, '0')}:00',
-                  style: TextStyle(color: Colors.white, fontSize: 12),
+    return Column(
+      children: [
+        Container(
+          height: 120,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: 8,
+            itemBuilder: (context, index) {
+              final hour = (DateTime.now().hour + index) % 24;
+              return Container(
+                width: 70,
+                margin: EdgeInsets.only(right: 12),
+                padding: EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.white.withOpacity(0.25),
+                      Colors.white.withOpacity(0.05),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white.withOpacity(0.3)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 8,
+                    ),
+                  ],
                 ),
-                Icon(Icons.cloud, color: Colors.white, size: 24),
-                Text(
-                  '${(_weatherData!.current?.tempC ?? 0 + index * 0.5).toStringAsFixed(1)}°',
-                  style: TextStyle(color: Colors.white, fontSize: 14),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    Text(
+                      '${hour.toString().padLeft(2, '0')}:00',
+                      style: TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                    Icon(Icons.cloud, color: Colors.white, size: 24),
+                    Text(
+                      '${((_weatherData!.current?.tempC ?? 0) + index * 0.5).toStringAsFixed(1)}°',
+                      style: TextStyle(color: Colors.white, fontSize: 14),
+                    ),
+                  ],
                 ),
-              ],
+              );
+            },
+          ),
+        ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.3, end: 0),
+        SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => ForestcastPages(city: _city)),
+                );
+              },
+              icon: const Icon(Icons.calendar_month, size: 18),
+              label: const Text('7-Day Forecast'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white.withOpacity(0.2),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                elevation: 0,
+              ),
             ),
-          );
-        },
-      ),
-    ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.3, end: 0);
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => MarinePage(city: _city)),
+                );
+              },
+              icon: const Icon(Icons.sailing, size: 18),
+              label: const Text('Marine Data'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.cyan.withOpacity(0.3),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                elevation: 0,
+              ),
+            ),
+          ],
+        ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.3, end: 0),
+      ],
+    );
   }
 
   Widget _buildMapTab() {
@@ -654,33 +791,63 @@ class _WeatherPageState extends State<WeatherPage>
   }
 
   Widget _buildSearchTab() {
-    final cities = [
-      'Ranchi',
-      'Delhi',
-      'Mumbai',
-      'Kolkata',
-      'Chennai',
-      'Bangalore',
-      'Hyderabad',
-      'Pune',
-    ];
+    if (_searchResults.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.search, size: 60, color: Colors.white.withOpacity(0.5)),
+            const SizedBox(height: 16),
+            Text(
+              'Type a city name to search...',
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.6),
+                fontSize: 18,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return ListView.builder(
-      padding: EdgeInsets.all(16),
-      itemCount: cities.length,
+      padding: const EdgeInsets.all(16),
+      itemCount: _searchResults.length,
       itemBuilder: (context, index) {
-        final city = cities[index];
-        return Card(
-          margin: EdgeInsets.only(bottom: 12),
+        final city = _searchResults[index];
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withOpacity(0.3)),
+          ),
           child: ListTile(
-            leading: Icon(Icons.location_city),
-            title: Text(city),
-            trailing: Icon(Icons.arrow_forward_ios),
+            leading: const Icon(Icons.location_city, color: Colors.white),
+            title: Text(
+              '${city.name}, ${city.country}',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              '${city.region}',
+              style: TextStyle(color: Colors.white.withOpacity(0.7)),
+            ),
+            trailing: const Icon(
+              Icons.arrow_forward_ios,
+              color: Colors.white70,
+              size: 16,
+            ),
             onTap: () {
               setState(() {
-                _city = city;
+                _city = city.name ?? '';
+                _searchQuery = city.name ?? '';
+                _searchResults = [];
               });
               _fetchWeather();
+              FocusScope.of(context).unfocus(); // Close keyboard
               DefaultTabController.of(context)?.animateTo(0);
             },
           ),
